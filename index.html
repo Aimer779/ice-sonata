@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#10202d">
+    <meta name="description" content="在冬日的湖畔，滑动一片片冰，弹奏自己的旋律。支持触控、鼠标、键盘与演奏录制。">
+    <title>冰奏 · Ice Sonata</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml">
+    <link rel="preload" as="image" href="./media/lake.webp">
+    <link rel="preload" as="image" href="./media/granite.webp">
+    <link rel="stylesheet" href="./src/style.css">
+    <link rel="stylesheet" href="./src/panels.css">
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main id="app">
+      <img id="granite" src="./media/granite.webp" alt="" hidden>
+      <canvas id="lake" aria-label="冰块琴。按住冰块来回滑动，或使用键盘 A 到 L 弹奏。"></canvas>
+      <video id="movie" playsinline hidden></video>
+      <div class="vignette"></div>
+      <div id="notes" role="group" aria-label="冰块音阶"></div>
+      <header>
+        <h1><img src="./mark.svg" alt=""><span>冰奏<small>ICE SONATA</small></span></h1>
+        <nav aria-label="环境与偏好">
+          <button class="glass" id="weather" data-popup="scenes" aria-expanded="false" aria-controls="scenes" title="切换场景">
+            <i data-i="sunrise"></i><span>晨曦</span><i data-i="chevron-down"></i>
+          </button>
+          <button class="glass round" id="volume" title="静音" aria-label="静音" aria-pressed="false"><i data-i="volume-2"></i></button>
+          <button class="glass round" id="tune" data-popup="settings" aria-expanded="false" aria-controls="settings" aria-label="设置" title="设置"><i data-i="sliders-horizontal"></i></button>
+        </nav>
+      </header>
+      <section id="scenes" class="panel float" aria-label="冬日场景" hidden>
+        <button data-scene="dawn"><img id="dawn" alt="" src="./media/lake.webp"><span>晨曦</span><i data-i="check"></i></button>
+        <button data-scene="night"><img id="night" alt="" src="./media/night.webp"><span>月夜</span><i data-i="check"></i></button>
+        <button data-scene="snow"><img id="snow" alt="" src="./media/snow.webp"><span>初雪</span><i data-i="check"></i></button>
+      </section>
+      <section id="settings" class="panel float" aria-label="设置" hidden>
+        <div class="headline"><h2>演奏设置</h2><button data-close aria-label="关闭设置"><i data-i="x"></i></button></div>
+        <label class="field">音阶<select id="scale"></select></label>
+        <label class="field">滑动方式<select id="physics"><option value="assist">辅助归位</option><option value="free">自由滑动</option></select></label>
+        <div class="rule"></div>
+        <label>音量<input type="range" id="master" aria-label="音量"></label>
+        <label>纯摩擦声<input type="checkbox" id="frictionOnly" role="switch" aria-describedby="friction-tip"></label>
+        <small id="friction-tip" hidden>仅在滑动时发声，环境声和伴奏已暂停</small>
+        <label>环境声<input type="range" id="ambience" aria-label="环境声"></label>
+        <label>音色<input type="range" id="tone" aria-label="音色"></label>
+        <div class="scale-hint"><span>摩擦</span><span>清透</span></div>
+        <div class="rule"></div>
+        <label>键位提示<input type="checkbox" id="keys"></label>
+        <label>动态运镜<input type="checkbox" id="motion"></label>
+        <button class="setting-action" id="immerse" aria-keyshortcuts="I"><i data-i="scan"></i>沉浸演奏<kbd>I</kbd></button>
+        <button class="setting-action" id="recent" hidden><i data-i="video"></i>回放上次录制<time></time></button>
+      </section>
+      <div id="coach" hidden>
+        <div class="score-head"><span id="guide-title"></span><span id="progress"></span></div>
+        <div id="upcoming"></div>
+      </div>
+      <div id="hint" role="status"><i data-i="hand"></i><span>按住冰块，来回滑动</span></div>
+      <aside id="message" role="status" hidden></aside>
+      <footer>
+        <button class="corner" id="help" aria-label="演奏指南" title="演奏指南" data-popup="guide" aria-expanded="false" aria-controls="guide"><i data-i="circle-help"></i><span>演奏指南</span></button>
+        <div class="dock glass" id="dock">
+          <button id="songs" data-popup="library" title="选择曲目或自由演奏" aria-expanded="false" aria-controls="library">
+            <i data-i="music-2"></i><span>自由演奏</span><i data-i="chevron-up"></i>
+          </button>
+          <span class="separator"></span>
+          <button id="listen" title="示范演奏" aria-label="示范演奏"><i data-i="play"></i><span>示范</span></button>
+          <button id="record" title="录制演奏"><i class="record-dot"></i><span>录制</span></button>
+          <span class="separator"></span>
+          <button id="names" aria-pressed="true" title="显示或隐藏唱名"><i data-i="type"></i><span>音名</span></button>
+          <button id="reset" title="冰块归位"><i data-i="rotate-ccw"></i><span>归位</span></button>
+        </div>
+        <div id="replay" class="dock glass" hidden>
+          <button id="preview"><i data-i="play"></i><span>回放</span></button>
+          <time id="duration">00:00</time>
+          <button id="save"><i data-i="download"></i><span>保存视频</span></button>
+          <button id="exit" aria-label="返回演奏" title="返回演奏"><i data-i="x"></i></button>
+        </div>
+        <button id="expand" class="corner" aria-label="全屏" title="全屏"><i data-i="maximize"></i></button>
+      </footer>
+      <section id="library" class="panel float" aria-label="演奏模式" hidden>
+        <div class="headline"><h2>选择曲目</h2><button data-close aria-label="关闭曲目"><i data-i="x"></i></button></div>
+        <div id="list"></div>
+        <div class="rule"></div>
+        <label><span id="backing-label">伴奏</span><input type="checkbox" id="harmony"></label>
+        <label class="field">速度<select id="speed"><option value="0.6">0.6×</option><option value="0.8">0.8×</option><option value="1">1.0×</option><option value="1.2">1.2×</option></select></label>
+        <div class="actions">
+          <button id="freestyle">自由演奏</button>
+          <button id="audition"><i data-i="play"></i>示范</button>
+          <button id="learn" class="primary"><i data-i="music-2"></i>开始跟弹</button>
+        </div>
+      </section>
+      <section class="panel float" id="guide" aria-label="演奏指南" hidden>
+        <div class="headline"><h2>演奏指南</h2><button data-close aria-label="关闭指南"><i data-i="x"></i></button></div>
+        <p><i data-i="move"></i><span><b>轻推一片冰</b>按住滑动，越快越响。来回摩擦能连奏，双指可以合奏。辅助归位时还能横扫换音。</span></p>
+        <p><i data-i="keyboard"></i><span><b>也能用键盘弹奏</b>按 <kbd>A</kbd> 到 <kbd>L</kbd> 试奏，长按延音。设置里可以开启键位提示。</span></p>
+        <p><i data-i="music-2"></i><span><b>跟着光学一首曲子</b>打开曲目菜单，选择跟弹，推动发光的冰块。每个音都会等你。</span></p>
+        <p><i data-i="scan"></i><span><b>沉浸演奏</b>在设置中开启或按 <kbd>I</kbd> 收起界面。轻点湖景或按 Esc 恢复。</span></p>
+        <p><i data-i="video"></i><span><b>录下湖畔的演奏</b>只录场景和声音。设置中可以回放最近一次录制。刷新或重新录制前，记得保存。</span></p>
+      </section>
+    </main>
+    <div id="loader" role="status"><img src="./mark.svg" alt=""><span>冰奏</span><small>ICE SONATA</small></div>
+  </body>
+</html>

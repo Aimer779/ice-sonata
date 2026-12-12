@@ -1,0 +1,202 @@
+import { init } from '@dimforge/rapier2d-compat'
+import { IceAudio } from './audio.ts'
+import { get, panels, preferences, tell } from './controls.ts'
+import { changeIcon, icon, renderIcons } from './icons.ts'
+import { Instrument } from './instrument.ts'
+import { noteName, scales, songs } from './music.ts'
+import { Score } from './score.ts'
+import { createStage } from './stage.ts'
+import { setupRecorder } from './take.ts'
+import { enhanceDropdowns } from './dropdown.ts'
+
+async function main() {
+  renderIcons()
+  const canvas = get<HTMLCanvasElement>('lake')
+  const [stage] = await Promise.all([createStage(canvas, {
+    dawn: get('dawn'), night: get('night'), snow: get('snow'), granite: get('granite'),
+  }), init()])
+  const audio = new IceAudio()
+  const ice = new Instrument(canvas, stage, audio, get('notes'))
+  const close = panels()
+  const coach = get('coach')
+  const hint = get('hint')
+  let reviewing = false
+  let selected = 0
+  let returnToFree = false
+  const score = new Score({
+    stroke: (id, duration) => ice.stroke(id, duration),
+    accompany: (midi, duration, level) => audio.accompany(midi, duration, level),
+    changed: refresh,
+    done: mode => {
+      returnToFree = true
+      tell(mode === 'guide' ? '演奏完成 · ' + score.song.title : '示范结束 · 试着自己弹奏吧')
+    },
+  })
+  const { prefs, setReview } = preferences(ice, audio, close, () => start('free'))
+  const dropdowns = enhanceDropdowns()
+  const list = get('list')
+  const rows = songs.map((song, i) => {
+    const button = document.createElement('button')
+    const index = document.createElement('b')
+    index.textContent = String(i + 1).padStart(2, '0')
+    const credit = document.createElement('small')
+    credit.textContent = song.collection ?? song.credit
+    const title = document.createElement('span')
+    title.textContent = song.title
+    if (song.collection) title.lang = 'en'
+    button.append(index, title, credit, icon('check'))
+    button.onclick = () => {
+      selected = i
+      rows.forEach((row, j) => row.setAttribute('aria-pressed', String(i === j)))
+      get('listen').title = '示范演奏 · ' + song.title
+    }
+    button.setAttribute('aria-pressed', String(i === selected))
+    list.append(button)
+    return button
+  })
+
+  function start(mode: Score['mode']) {
+    close()
+    if (mode !== 'free') {
+      hint.classList.add('seen')
+      void audio.unlock()
+    }
+    returnToFree = false
+    score.start(mode, songs[selected])
+    arrange()
+  }
+
+  function arrange(animate = false) {
+    const free = score.mode === 'free'
+    const scale = free ? prefs.scale : score.song.scale
+    ice.arrange(scale, !free || prefs.assisted, animate && scale === ice.scale)
+    get<HTMLSelectElement>('scale').value = scale
+    dropdowns.refresh()
+  }
+
+  function restoreFree() {
+    returnToFree = false
+    if (ice.scale !== prefs.scale) arrange()
+    else ice.setAssisted(prefs.assisted)
+  }
+
+  function refresh() {
+    const listening = score.mode === 'demo'
+    const playing = score.mode !== 'free'
+    const song = score.song
+    const listen = get('listen')
+    listen.querySelector('span')!.textContent = listening ? '停止' : '示范'
+    listen.title = listening ? '停止示范' : '示范演奏 · ' + songs[selected].title
+    listen.setAttribute('aria-label', listening ? '停止示范' : '示范演奏')
+    listen.setAttribute('aria-pressed', String(listening))
+    changeIcon(listen, listening ? 'square' : 'play')
+    get('songs').querySelector('span')!.textContent = playing ?
+      (song.collection ? scales[song.scale].name : song.title) : '自由演奏'
+    coach.hidden = !playing
+    ice.next = score.next
+    if (!playing) return
+    const steps = song.steps
+    const index = listening ? Math.max(0, score.index - 1) : score.index
+    get('progress').textContent = (index + 1) + ' / ' + steps.length
+    get('guide-title').lang = song.collection ? 'en' : 'zh-CN'
+    get('guide-title').textContent = (listening ? '示范' : '跟弹') + ' · ' + song.title
+    const next = steps.slice(index, index + 6)
+    const notes = next.map(step => {
+      const span = document.createElement('span')
+      const midi = scales[song.scale].tones[step.id]
+      span.textContent = noteName(midi)
+      span.dataset.octave = String(Math.floor(midi / 12) - 5)
+      return span
+    })
+    get('upcoming').replaceChildren(...notes)
+  }
+
+  ice.onInteract = () => {
+    hint.classList.add('seen')
+    if (score.mode === 'demo') {
+      ice.releaseAll()
+      score.start('free', score.song)
+      // Retain the pitch of a shard already under the player's finger.
+      // Restore the player's own tuning as soon as the stroke has finished.
+      ice.setAssisted(prefs.assisted)
+      returnToFree = true
+    }
+  }
+  ice.onPlay = (id, turn) => score.play(id, turn, performance.now() / 1000)
+  get('freestyle').onclick = () => start('free')
+  get('learn').onclick = () => start('guide')
+  get('audition').onclick = () => start('demo')
+  get('listen').onclick = () => start(score.mode === 'demo' ? 'free' : 'demo')
+  get('reset').onclick = () => {
+    const reset = get('reset')
+    reset.classList.add('turning')
+    reset.onanimationend = () => reset.classList.remove('turning')
+    if (score.mode === 'demo') score.start('free', score.song)
+    returnToFree = false
+    arrange(true)
+  }
+  const recorder = setupRecorder(canvas, audio, open => {
+    close()
+    reviewing = open
+    if (open) {
+      hint.classList.add('seen')
+      score.start('free', score.song)
+    }
+    ice.setEnabled(!open)
+    if (!open) restoreFree()
+    get('notes').hidden = open
+    setReview(open)
+    audio.setSuspended(open || document.hidden)
+  }, tell)
+  window.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.key !== 'Escape') return
+    if (reviewing) recorder.close()
+    else if (score.mode !== 'free') start('free')
+  })
+  window.addEventListener('blur', () => ice.releaseAll())
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      ice.releaseAll()
+      recorder.stop()
+      get<HTMLVideoElement>('movie').pause()
+    }
+    audio.setSuspended(document.hidden || reviewing)
+    previous = performance.now()
+  })
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault()
+    ice.releaseAll()
+    tell('显卡正在恢复，请稍候')
+  })
+  canvas.addEventListener('webglcontextrestored', () => arrange())
+  start('free')
+  let previous = performance.now()
+  function tick(now: number) {
+    const dt = Math.min(.085, Math.max(0, (now - previous) / 1000))
+    previous = now
+    if (!document.hidden && !reviewing) {
+      score.harmony = prefs.harmony && !prefs.frictionOnly
+      score.tempo = prefs.tempo
+      score.step(dt)
+      if (returnToFree && !ice.busy) restoreFree()
+      ice.shot = prefs.motion ? score.shot : undefined
+      ice.render(dt)
+      // Read the WebGL back buffer before the browser composites and discards it.
+      recorder.draw(now)
+    }
+    requestAnimationFrame(tick)
+  }
+  tick(previous)
+  get('loader').setAttribute('aria-hidden', 'true')
+  document.body.dataset.ready = 'yes'
+}
+
+main().catch(error => {
+  console.error(error)
+  document.body.dataset.ready = 'error'
+  const loader = get('loader')
+  loader.querySelector('span')!.textContent = '湖景加载失败。请检查浏览器是否已开启 WebGL 2 和硬件加速。'
+  const reload = loader.querySelector('small')!
+  reload.textContent = '重新加载'
+  reload.onclick = () => location.reload()
+})
