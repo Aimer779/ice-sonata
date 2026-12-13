@@ -1,6 +1,6 @@
 import { init } from '@dimforge/rapier2d-compat'
 import { IceAudio } from './audio.ts'
-import { get, panels, preferences, tell } from './controls.ts'
+import { get, hush, panels, preferences, tell } from './controls.ts'
 import { changeIcon, icon, renderIcons } from './icons.ts'
 import { Instrument } from './instrument.ts'
 import { noteName, scaleKeys, scales, songs, type Scale, type Song } from './music.ts'
@@ -29,7 +29,16 @@ async function main() {
     changed: refresh,
     done: mode => {
       ice.setAssisted(prefs.assisted)
-      tell(mode === 'guide' ? '演奏完成 · ' + score.song.title : '示范结束 · 已保留本曲定音，可直接试弹')
+      if (mode === 'guide') {
+        tell(score.song.title, {
+          sub: '一曲终了',
+          lang: score.song.collection ? 'en' : 'zh-CN',
+          cadence: true,
+          duration: 3400,
+        })
+      } else {
+        tell('试着弹弹看', { sub: '本曲定音已就位', cadence: true, duration: 3200 })
+      }
     },
   })
   const { prefs, setReview } = preferences(ice, audio, close, kind => {
@@ -65,6 +74,7 @@ async function main() {
       score.start('free', song ?? songs[selected])
     } else {
       hint.classList.add('seen')
+      hush()
       void audio.unlock()
       activeSong = songs[selected]
       score.start(mode, activeSong)
@@ -100,18 +110,32 @@ async function main() {
     get('songs').querySelector('span')!.textContent = activeSong ? activeSong.title : '自由演奏'
     coach.hidden = !playing
     ice.next = score.next
-    if (!playing) return
-    const steps = song.steps
-    const index = listening ? Math.max(0, score.index - 1) : score.index
-    get('progress').textContent = (index + 1) + ' / ' + steps.length
-    get('guide-title').lang = song.collection ? 'en' : 'zh-CN'
-    get('guide-title').textContent = (listening ? '示范' : '跟弹') + ' · ' + song.title
-    const next = steps.slice(index, index + 6)
-    const notes = next.map(step => {
+    if (!playing) {
+      delete coach.dataset.mode
+      return
+    }
+    coach.dataset.mode = score.mode
+    coach.setAttribute('aria-label', (listening ? '示范 · ' : '跟弹 · ') + song.title)
+    coach.style.setProperty('--p', (score.progress * 100).toFixed(2) + '%')
+    const title = get('guide-title')
+    title.lang = song.collection ? 'en' : 'zh-CN'
+    title.textContent = song.title
+    if (listening) {
+      get('upcoming').replaceChildren()
+      return
+    }
+    const next = song.steps.slice(score.index, score.index + 5)
+    const notes = next.map((step, i) => {
       const span = document.createElement('span')
       const midi = song.tuning.tones[step.id]
       span.textContent = noteName(midi, song.tuning.accidentals)
       span.dataset.octave = String(Math.floor(midi / 12) - 5)
+      if (!i) {
+        const pip = document.createElement('i')
+        pip.className = 'pip'
+        pip.setAttribute('aria-hidden', 'true')
+        span.append(pip)
+      }
       return span
     })
     get('upcoming').replaceChildren(...notes)
@@ -119,6 +143,7 @@ async function main() {
 
   ice.onInteract = () => {
     hint.classList.add('seen')
+    hush(true)
     if (score.mode === 'demo') {
       ice.releaseAll()
       score.start('free', score.song)
@@ -181,6 +206,7 @@ async function main() {
       score.harmony = prefs.harmony && !prefs.frictionOnly
       score.tempo = prefs.tempo
       score.step(dt)
+      if (score.mode === 'demo') coach.style.setProperty('--p', (score.progress * 100).toFixed(2) + '%')
       ice.shot = prefs.motion ? score.shot : undefined
       ice.render(dt)
       // Read the WebGL back buffer before the browser composites and discards it.

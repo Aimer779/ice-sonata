@@ -120,3 +120,18 @@ test('free-play scales are decoupled from song tunings and retain flat/sharp spe
   assert.ok(mia.tuning.tones.map(m => noteName(m, mia.tuning.accidentals)).includes('♯Fa'))
   assert.ok(dawn.tuning.tones.map(m => noteName(m, dawn.tuning.accidentals)).includes('♯Fa'))
 })
+
+test('score.progress tracks continuous demo progress and per-step guide progress', () => {
+  const song = songs.find(s => s.title === '欢乐颂')
+  const demo = setup('demo', song)
+  assert.equal(demo.score.progress, 0)
+  demo.score.step(song.beats * 60 / song.bpm * .5)
+  assert.ok(Math.abs(demo.score.progress - .5) < .02)
+
+  const guide = setup('guide', song)
+  assert.equal(guide.score.progress, 0)
+  guide.score.play(song.steps[0].id, false, 1)
+  assert.ok(Math.abs(guide.score.progress - 1 / song.steps.length) < 1e-6)
+  for (const step of song.steps.slice(1)) guide.score.play(step.id, false, 2 + step.beat)
+  assert.equal(guide.score.progress, 0)
+})

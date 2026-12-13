@@ -8,13 +8,64 @@ import type { Instrument } from './instrument.ts'
 export const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 export const input = (id: string) => get<HTMLInputElement>(id)
 
+export type TellOptions = {
+  sub?: string
+  lang?: 'en' | 'zh-CN'
+  cadence?: boolean
+  duration?: number
+}
+
 let messageTimer = 0
-export function tell(message: string) {
+let hideTimer = 0
+
+export function hush(cadenceOnly = false) {
   const bubble = get('message')
-  bubble.hidden = false
-  bubble.textContent = message
+  if (bubble.hidden || bubble.classList.contains('leaving')) return
+  if (cadenceOnly && bubble.dataset.kind !== 'cadence') return
   clearTimeout(messageTimer)
-  messageTimer = window.setTimeout(() => { bubble.hidden = true }, 2400)
+  clearTimeout(hideTimer)
+  bubble.classList.add('leaving')
+  hideTimer = window.setTimeout(() => {
+    bubble.hidden = true
+    bubble.classList.remove('leaving')
+  }, 520)
+}
+
+export function tell(message: string, options: TellOptions = {}) {
+  const bubble = get('message')
+  clearTimeout(messageTimer)
+  clearTimeout(hideTimer)
+  bubble.classList.remove('leaving')
+  bubble.dataset.kind = options.cadence ? 'cadence' : 'whisper'
+  if (options.cadence) {
+    const ornament = document.createElement('span')
+    ornament.className = 'ornament'
+    ornament.setAttribute('aria-hidden', 'true')
+    ornament.innerHTML = '<i></i><b></b><i></i>'
+    const main = document.createElement('strong')
+    main.textContent = message
+    if (options.lang) main.lang = options.lang
+    const children: HTMLElement[] = [ornament, main]
+    if (options.sub) {
+      const sub = document.createElement('small')
+      sub.textContent = options.sub
+      children.push(sub)
+    }
+    bubble.replaceChildren(...children)
+  } else {
+    const left = document.createElement('i')
+    const text = document.createElement('span')
+    const right = document.createElement('i')
+    left.setAttribute('aria-hidden', 'true')
+    right.setAttribute('aria-hidden', 'true')
+    text.textContent = message
+    bubble.replaceChildren(left, text, right)
+  }
+  bubble.hidden = false
+  bubble.style.animation = 'none'
+  void bubble.offsetWidth
+  bubble.style.animation = ''
+  messageTimer = window.setTimeout(() => hush(), options.duration ?? (options.cadence ? 3200 : 2400))
 }
 
 export function panels() {
@@ -187,9 +238,9 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
     app.classList.toggle('immersive', value)
     if (value) {
       get('hint').classList.add('seen')
-      tell('轻点湖景或按 Esc 恢复界面')
+      tell('轻点湖景或按 Esc 返回')
     } else {
-      get('message').hidden = true
+      hush()
     }
   }
   get('immerse').onclick = () => immerse(true)

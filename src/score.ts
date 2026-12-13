@@ -38,6 +38,12 @@ export class Score {
     return this.mode === 'guide' ? this.song.steps[this.index]?.id ?? -1 : -1
   }
 
+  get progress() {
+    if (this.mode === 'demo') return this.song.beats ? Math.min(1, Math.max(0, this.beat / this.song.beats)) : 0
+    if (this.mode === 'guide') return this.song.steps.length ? Math.min(1, this.index / this.song.steps.length) : 0
+    return 0
+  }
+
   // The camera follows a phrase rather than hunting individual attacks.
   get shot() {
     if (this.mode !== 'demo') return
