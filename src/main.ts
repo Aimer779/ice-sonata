@@ -60,7 +60,7 @@ async function main() {
     button.onclick = () => {
       selected = i
       rows.forEach((row, j) => row.setAttribute('aria-pressed', String(i === j)))
-      get('listen').title = '示范演奏 · ' + song.title
+      get('listen').title = '示范：' + song.title
     }
     button.setAttribute('aria-pressed', String(i === selected))
     list.append(button)
@@ -89,9 +89,11 @@ async function main() {
     const select = get<HTMLSelectElement>('scale')
     if (scaleKeys.includes(tuning.id as Scale)) {
       delete select.dataset.override
+      delete select.dataset.overrideMeta
       select.value = tuning.id
     } else {
-      select.dataset.override = '曲目定音 · ' + (activeSong?.title ?? tuning.name)
+      select.dataset.override = '跟随曲目'
+      select.dataset.overrideMeta = tuning.tones.length + ' 音'
       select.value = prefs.scale
     }
     dropdowns.refresh()
@@ -103,11 +105,13 @@ async function main() {
     const song = score.song
     const listen = get('listen')
     listen.querySelector('span')!.textContent = listening ? '停止' : '示范'
-    listen.title = listening ? '停止示范' : '示范演奏 · ' + songs[selected].title
+    listen.title = listening ? '停止示范' : '示范：' + songs[selected].title
     listen.setAttribute('aria-label', listening ? '停止示范' : '示范演奏')
     listen.setAttribute('aria-pressed', String(listening))
     changeIcon(listen, listening ? 'square' : 'play')
-    get('songs').querySelector('span')!.textContent = activeSong ? activeSong.title : '自由演奏'
+    const songLabel = get('songs').querySelector('span')!
+    songLabel.textContent = activeSong ? activeSong.title : '自由演奏'
+    songLabel.lang = activeSong?.collection ? 'en' : 'zh-CN'
     coach.hidden = !playing
     ice.next = score.next
     if (!playing) {
@@ -115,7 +119,7 @@ async function main() {
       return
     }
     coach.dataset.mode = score.mode
-    coach.setAttribute('aria-label', (listening ? '示范 · ' : '跟弹 · ') + song.title)
+    coach.setAttribute('aria-label', (listening ? '示范：' : '跟弹：') + song.title)
     coach.style.setProperty('--p', (score.progress * 100).toFixed(2) + '%')
     const title = get('guide-title')
     title.lang = song.collection ? 'en' : 'zh-CN'

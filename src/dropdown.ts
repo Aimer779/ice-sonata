@@ -8,6 +8,7 @@ type Field = {
   panel: HTMLElement
   button: HTMLButtonElement
   value: HTMLElement
+  meta: HTMLElement
   title: string
 }
 
@@ -75,6 +76,7 @@ export function enhanceDropdowns() {
     close()
     if (select.selectedIndex !== index || Boolean(select.dataset.override)) {
       delete select.dataset.override
+      delete select.dataset.overrideMeta
       select.selectedIndex = index
       select.dispatchEvent(new Event('input', { bubbles: true }))
       select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -97,8 +99,8 @@ export function enhanceDropdowns() {
       row.id = `${select.id}-option-${index}`
       row.setAttribute('role', 'option')
       row.setAttribute('aria-selected', String(!overridden && option.selected))
-      const [name, count] = option.text.split(' · ')
-      row.append(name)
+      const count = option.dataset.meta
+      row.append(option.text)
       if (count) {
         const meta = document.createElement('small')
         meta.textContent = count
@@ -158,10 +160,12 @@ export function enhanceDropdowns() {
     button.setAttribute('aria-controls', menu.id)
     button.setAttribute('aria-expanded', 'false')
     const value = document.createElement('span')
+    const meta = document.createElement('small')
+    meta.hidden = true
     const symbol = { scale: Music2, physics: Move, speed: Gauge }[id]
-    button.append(createElement(symbol, { 'aria-hidden': 'true' }), value, icon('chevron-down'))
+    button.append(createElement(symbol, { 'aria-hidden': 'true' }), value, meta, icon('chevron-down'))
     label.append(button)
-    const field = { select, label, panel, button, value, title }
+    const field = { select, label, panel, button, value, meta, title }
     button.onclick = () => active === field ? close() : open(field)
     button.onkeydown = event => keys(event, field)
     select.addEventListener('change', refresh)
@@ -169,8 +173,13 @@ export function enhanceDropdowns() {
   })
 
   function refresh() {
-    for (const { select, value, button } of fields) {
-      value.textContent = select.dataset.override || (select.selectedOptions[0]?.text ?? '')
+    for (const { select, value, meta, button } of fields) {
+      const selected = select.selectedOptions[0]
+      const overridden = Boolean(select.dataset.override)
+      value.textContent = overridden ? select.dataset.override! : (selected?.text ?? '')
+      const metaText = overridden ? (select.dataset.overrideMeta ?? '') : (selected?.dataset.meta ?? '')
+      meta.textContent = metaText
+      meta.hidden = !metaText
       button.disabled = select.disabled
     }
     if (active) {

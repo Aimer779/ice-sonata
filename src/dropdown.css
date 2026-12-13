@@ -11,6 +11,10 @@
   flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.panel .choice small {
+  flex: none; font-size: 11px; color: #c4e6f890; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
 .panel .choice svg { width: 15px; height: 15px; color: #bce6fbc9; }
 .panel .choice svg:last-child { width: 14px; height: 14px; color: var(--ice); }
 #speed-choice { width: 123px; }

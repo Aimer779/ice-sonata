@@ -168,7 +168,9 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
 
   for (const key of scaleKeys) {
     const s = scales[key]
-    scale.add(new Option(s.name + ' · ' + s.tones.length + ' 音', key))
+    const option = new Option(s.name, key)
+    option.dataset.meta = s.tones.length + ' 音'
+    scale.add(option)
   }
   scale.value = prefs.scale
   for (const option of options) {
@@ -213,6 +215,7 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
   }
   scale.onchange = () => {
     delete scale.dataset.override
+    delete scale.dataset.overrideMeta
     prefs.scale = scale.value as Scale
     changeLayout('scale')
     persist()

@@ -99,7 +99,7 @@ export class Instrument {
       const marker = document.createElement('span')
       marker.className = 'target'
       element.append(title, binding, marker)
-      element.setAttribute('aria-label', title.textContent + ' · ' + keyboard[p.id])
+      element.setAttribute('aria-label', title.textContent + ' ' + keyboard[p.id])
       return { element, binding }
     })
     this.notes.replaceChildren(...this.labels.map(k => k.element))
