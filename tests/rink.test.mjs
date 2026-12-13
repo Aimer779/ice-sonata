@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { init } from '@dimforge/rapier2d-compat'
 import { corners, frame } from '../src/layout.ts'
-import { scales } from '../src/music.ts'
+import { scales, songs } from '../src/music.ts'
 import { Rink } from '../src/rink.ts'
 
 await init()
@@ -14,10 +14,11 @@ function separates(a, b) {
   return a.some((p, i) => b.every(q => side(p, a[(i + 1) % a.length], q) < 0))
 }
 
-test('all scales start with convex, disjoint pieces inside the playable surface', () => {
-  for (const [scale, { tones }] of Object.entries(scales)) {
+test('all scales and song tunings start with convex, disjoint pieces inside the playable surface', () => {
+  const tunings = new Map([...Object.values(scales), ...songs.map(s => s.tuning)].map(t => [t.id, t]))
+  for (const [scale, { tones }] of tunings) {
     for (const [w, h] of [[320, 568], [393, 852], [844, 390], [768, 1024], [650, 600], [1536, 864], [3440, 1440]]) {
-      const view = frame(w, h, scale)
+      const view = frame(w, h, tunings.get(scale))
       assert.deepEqual(view.pieces.map(p => p.midi), tones)
       const outlines = view.pieces.map(p => corners(p, p.home))
       for (const [i, a] of outlines.entries()) {
@@ -32,7 +33,7 @@ test('all scales start with convex, disjoint pieces inside the playable surface'
   }
 })
 
-function setup(t, view = frame(1536, 864, 'sailor')) {
+function setup(t, view = frame(1536, 864, 'pentatonic')) {
   const rink = new Rink(view)
   t.after(() => rink.dispose())
   return rink
@@ -91,7 +92,7 @@ test('pushing in one direction against the front edge never counts as a repeated
 })
 
 test('a stationary finger against the side wall cannot sustain friction or retrigger a note', t => {
-  const view = frame(393, 852, 'sailor')
+  const view = frame(393, 852, 'pentatonic')
   const rink = setup(t, view)
   rink.assisted = false
   rink.hold(0)

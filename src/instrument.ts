@@ -1,5 +1,5 @@
 import { clamp, corners, damp, frame, type Point, type Pose, type Viewport } from './layout.ts'
-import { keyboard, noteName, type Scale } from './music.ts'
+import { keyboard, noteName, scales, type Tuning } from './music.ts'
 import { Rink } from './rink.ts'
 import type { IceAudio } from './audio.ts'
 import type { Stage, Light, IcePose } from './stage.ts'
@@ -24,7 +24,7 @@ export class Instrument {
   private hover = -1
   private clock = 0
   private pulse = 0
-  scale: Scale = 'sailor'
+  tuning: Tuning = scales.pentatonic
   private assisted = true
   private canPlay = true
   private heldKeys = new Map<string, number>()
@@ -49,7 +49,7 @@ export class Instrument {
     canvas.addEventListener('pointerleave', () => this.setHover(-1))
     canvas.addEventListener('contextmenu', event => event.preventDefault())
     window.addEventListener('resize', () => {
-      if (this.view.width !== innerWidth || this.view.height !== innerHeight) this.arrange(this.scale, this.assisted)
+      if (this.view.width !== innerWidth || this.view.height !== innerHeight) this.arrange(this.tuning, this.assisted)
     })
     window.addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !this.canPlay ||
@@ -72,25 +72,25 @@ export class Instrument {
     })
   }
 
-  arrange(scale: Scale, assisted: boolean, animate = false) {
+  arrange(tuning: Tuning, assisted: boolean, animate = false) {
     this.origins = animate ? this.rink.pieces.map(p => {
       const {x, z, angle} = this.displayPose(p)
       return {x, z, angle}
     }) : []
     this.releaseAll()
     this.rink?.dispose()
-    this.scale = scale
-    this.view = frame(innerWidth, innerHeight, scale)
+    this.tuning = tuning
+    this.view = frame(innerWidth, innerHeight, tuning)
     this.rink = new Rink(this.view)
     this.setAssisted(assisted)
-    this.notes.classList.toggle('extended', scale === 'memory')
+    this.notes.classList.toggle('extended', Boolean(tuning.extended))
     this.stage.resize(this.view)
     this.resetting = animate && !this.still ? 1 : 0
     this.labels = this.view.pieces.map(p => {
       const element = document.createElement('div')
       element.className = 'note'
       const title = document.createElement('strong')
-      title.textContent = noteName(p.midi)
+      title.textContent = noteName(p.midi, tuning.accidentals)
       const octave = Math.floor(p.midi / 12) - 1
       element.dataset.octave = String(octave - 4)
       const binding = document.createElement('span')
@@ -285,7 +285,7 @@ export class Instrument {
     // Batch reads before writes. Labels may cross the next row during two-handed
     // playing. Hide only the obstructed name, leaving the physical key intact.
     const keyed = !this.notes.classList.contains('unkeyed')
-    const gap = clamp(this.view.height * (this.scale === 'memory' ? .009 : .015), 5, 22)
+    const gap = clamp(this.view.height * (this.tuning.extended ? .009 : .015), 5, 22)
     const boxes = this.view.pieces.map(piece => {
       const p = poses[piece.id]
       const { element, binding } = this.labels[piece.id]

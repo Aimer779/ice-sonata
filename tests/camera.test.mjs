@@ -6,7 +6,7 @@ import { corners, frame } from '../src/layout.ts'
 import { songs } from '../src/music.ts'
 import { Score } from '../src/score.ts'
 
-function setup(width, height, scale = 'sailor') {
+function setup(width, height, scale = 'pentatonic') {
   const view = frame(width, height, scale)
   const rig = new CameraRig()
   const fov = 2 * Math.atan(view.worldHeight / (2 * view.distance)) * 180 / Math.PI
@@ -18,7 +18,7 @@ function setup(width, height, scale = 'sailor') {
 
 test('the full playable trapezoid stays in frame during the opening and cursor movement', () => {
   for (const [width, height] of [[320, 568], [844, 390], [1024, 768], [1536, 864], [3440, 1440]]) {
-    for (const scale of ['sailor', 'memory']) {
+    for (const scale of ['pentatonic', 'memory']) {
       const { rig, camera, view } = setup(width, height, scale)
       const edge = new Vector3(0, 0, view.edgeZ)
       rig.update(camera, 0, false, true, false)
@@ -61,7 +61,8 @@ test('grabbing freezes the opening, reduced motion settles immediately and never
 
 test('only a chosen single-row landscape demo gets a close shot, and handoff eases back', () => {
   const shot = { progress: 0.32, focus: -0.65 }
-  for (const [w, h, scale] of [[390, 844, 'sailor'], [932, 430, 'winter'], [1440, 900, 'memory']]) {
+  const snowTuning = songs.find(s => s.title === '雪落松间').tuning
+  for (const [w, h, scale] of [[390, 844, 'pentatonic'], [932, 430, snowTuning], [1440, 900, 'memory']]) {
     const a = setup(w, h, scale), b = setup(w, h, scale)
     a.rig.update(a.camera, 4, false, false, true, shot)
     b.rig.update(b.camera, 4, false, false, true)
@@ -92,7 +93,7 @@ test('cinematic tracking keeps the sounding piece visible through phrase changes
   const noop = () => {}
   for (const song of songs) {
     for (const tempo of [0.6, 1.2]) {
-      const { rig, camera, view } = setup(1536, 864, song.scale)
+      const { rig, camera, view } = setup(1536, 864, song.tuning)
       let id
       const score = new Score({ stroke: note => { id = note }, accompany: noop, done: noop, changed: noop })
       score.start('demo', song)

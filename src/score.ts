@@ -1,4 +1,4 @@
-import { scales, songs, type Song } from './music.ts'
+import { songs, type Song } from './music.ts'
 
 type Mode = 'free' | 'guide' | 'demo'
 
@@ -41,7 +41,7 @@ export class Score {
   // The camera follows a phrase rather than hunting individual attacks.
   get shot() {
     if (this.mode !== 'demo') return
-    const last = scales[this.song.scale].tones.length - 1
+    const last = this.song.tuning.tones.length - 1
     let moment = 0, total = 0, left = 0, right = 0
     for (const step of this.song.steps) {
       const x = step.id * 2 / last - 1

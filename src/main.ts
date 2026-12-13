@@ -3,7 +3,7 @@ import { IceAudio } from './audio.ts'
 import { get, panels, preferences, tell } from './controls.ts'
 import { changeIcon, icon, renderIcons } from './icons.ts'
 import { Instrument } from './instrument.ts'
-import { noteName, scales, songs } from './music.ts'
+import { noteName, scaleKeys, scales, songs, type Scale, type Song } from './music.ts'
 import { Score } from './score.ts'
 import { createStage } from './stage.ts'
 import { setupRecorder } from './take.ts'
@@ -22,17 +22,20 @@ async function main() {
   const hint = get('hint')
   let reviewing = false
   let selected = 0
-  let returnToFree = false
+  let activeSong: Song | null = null
   const score = new Score({
     stroke: (id, duration) => ice.stroke(id, duration),
     accompany: (midi, duration, level) => audio.accompany(midi, duration, level),
     changed: refresh,
     done: mode => {
-      returnToFree = true
-      tell(mode === 'guide' ? '演奏完成 · ' + score.song.title : '示范结束 · 试着自己弹奏吧')
+      ice.setAssisted(prefs.assisted)
+      tell(mode === 'guide' ? '演奏完成 · ' + score.song.title : '示范结束 · 已保留本曲定音，可直接试弹')
     },
   })
-  const { prefs, setReview } = preferences(ice, audio, close, () => start('free'))
+  const { prefs, setReview } = preferences(ice, audio, close, kind => {
+    if (kind === 'scale') start('free', null)
+    else if (score.mode === 'free') ice.setAssisted(prefs.assisted)
+  })
   const dropdowns = enhanceDropdowns()
   const list = get('list')
   const rows = songs.map((song, i) => {
@@ -55,29 +58,33 @@ async function main() {
     return button
   })
 
-  function start(mode: Score['mode']) {
+  function start(mode: Score['mode'], song: Song | null = activeSong) {
     close()
-    if (mode !== 'free') {
+    if (mode === 'free') {
+      activeSong = song
+      score.start('free', song ?? songs[selected])
+    } else {
       hint.classList.add('seen')
       void audio.unlock()
+      activeSong = songs[selected]
+      score.start(mode, activeSong)
     }
-    returnToFree = false
-    score.start(mode, songs[selected])
     arrange()
   }
 
   function arrange(animate = false) {
     const free = score.mode === 'free'
-    const scale = free ? prefs.scale : score.song.scale
-    ice.arrange(scale, !free || prefs.assisted, animate && scale === ice.scale)
-    get<HTMLSelectElement>('scale').value = scale
+    const tuning = activeSong ? activeSong.tuning : scales[prefs.scale]
+    ice.arrange(tuning, !free || prefs.assisted, animate && tuning.id === ice.tuning.id)
+    const select = get<HTMLSelectElement>('scale')
+    if (scaleKeys.includes(tuning.id as Scale)) {
+      delete select.dataset.override
+      select.value = tuning.id
+    } else {
+      select.dataset.override = '曲目定音 · ' + (activeSong?.title ?? tuning.name)
+      select.value = prefs.scale
+    }
     dropdowns.refresh()
-  }
-
-  function restoreFree() {
-    returnToFree = false
-    if (ice.scale !== prefs.scale) arrange()
-    else ice.setAssisted(prefs.assisted)
   }
 
   function refresh() {
@@ -90,8 +97,7 @@ async function main() {
     listen.setAttribute('aria-label', listening ? '停止示范' : '示范演奏')
     listen.setAttribute('aria-pressed', String(listening))
     changeIcon(listen, listening ? 'square' : 'play')
-    get('songs').querySelector('span')!.textContent = playing ?
-      (song.collection ? scales[song.scale].name : song.title) : '自由演奏'
+    get('songs').querySelector('span')!.textContent = activeSong ? activeSong.title : '自由演奏'
     coach.hidden = !playing
     ice.next = score.next
     if (!playing) return
@@ -103,8 +109,8 @@ async function main() {
     const next = steps.slice(index, index + 6)
     const notes = next.map(step => {
       const span = document.createElement('span')
-      const midi = scales[song.scale].tones[step.id]
-      span.textContent = noteName(midi)
+      const midi = song.tuning.tones[step.id]
+      span.textContent = noteName(midi, song.tuning.accidentals)
       span.dataset.octave = String(Math.floor(midi / 12) - 5)
       return span
     })
@@ -116,23 +122,20 @@ async function main() {
     if (score.mode === 'demo') {
       ice.releaseAll()
       score.start('free', score.song)
-      // Retain the pitch of a shard already under the player's finger.
-      // Restore the player's own tuning as soon as the stroke has finished.
+      // Retain the current song's tuning so the player can immediately play what they just heard.
       ice.setAssisted(prefs.assisted)
-      returnToFree = true
     }
   }
   ice.onPlay = (id, turn) => score.play(id, turn, performance.now() / 1000)
-  get('freestyle').onclick = () => start('free')
-  get('learn').onclick = () => start('guide')
-  get('audition').onclick = () => start('demo')
-  get('listen').onclick = () => start(score.mode === 'demo' ? 'free' : 'demo')
+  get('freestyle').onclick = () => start('free', null)
+  get('learn').onclick = () => start('guide', songs[selected])
+  get('audition').onclick = () => start('demo', songs[selected])
+  get('listen').onclick = () => score.mode === 'demo' ? start('free', activeSong) : start('demo', songs[selected])
   get('reset').onclick = () => {
     const reset = get('reset')
     reset.classList.add('turning')
     reset.onanimationend = () => reset.classList.remove('turning')
     if (score.mode === 'demo') score.start('free', score.song)
-    returnToFree = false
     arrange(true)
   }
   const recorder = setupRecorder(canvas, audio, open => {
@@ -140,10 +143,10 @@ async function main() {
     reviewing = open
     if (open) {
       hint.classList.add('seen')
-      score.start('free', score.song)
+      if (score.mode !== 'free') score.start('free', score.song)
     }
     ice.setEnabled(!open)
-    if (!open) restoreFree()
+    if (!open) ice.setAssisted(prefs.assisted)
     get('notes').hidden = open
     setReview(open)
     audio.setSuspended(open || document.hidden)
@@ -151,7 +154,7 @@ async function main() {
   window.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.key !== 'Escape') return
     if (reviewing) recorder.close()
-    else if (score.mode !== 'free') start('free')
+    else if (score.mode !== 'free') start('free', activeSong)
   })
   window.addEventListener('blur', () => ice.releaseAll())
   document.addEventListener('visibilitychange', () => {
@@ -169,7 +172,7 @@ async function main() {
     tell('显卡正在恢复，请稍候')
   })
   canvas.addEventListener('webglcontextrestored', () => arrange())
-  start('free')
+  start('free', null)
   let previous = performance.now()
   function tick(now: number) {
     const dt = Math.min(.085, Math.max(0, (now - previous) / 1000))
@@ -178,7 +181,6 @@ async function main() {
       score.harmony = prefs.harmony && !prefs.frictionOnly
       score.tempo = prefs.tempo
       score.step(dt)
-      if (returnToFree && !ice.busy) restoreFree()
       ice.shot = prefs.motion ? score.shot : undefined
       ice.render(dt)
       // Read the WebGL back buffer before the browser composites and discards it.

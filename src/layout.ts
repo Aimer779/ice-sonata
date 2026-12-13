@@ -1,4 +1,4 @@
-import { scales, type Scale } from './music.ts'
+import { scales, type Scale, type Tuning } from './music.ts'
 
 export type Point = { x: number; z: number }
 export type Pose = Point & { angle: number }
@@ -30,10 +30,11 @@ export const shapes: Corner[][] = [
 ]
 
 export type Viewport = ReturnType<typeof frame>
-export function frame(width: number, height: number, scale: Scale) {
+export function frame(width: number, height: number, scaleOrTuning: Scale | Tuning) {
+  const active: Tuning = typeof scaleOrTuning === 'string' ? scales[scaleOrTuning] : scaleOrTuning
   const ratio = width / height
-  const memory = scale === 'memory'
-  const count = scales[scale].tones.length
+  const memory = Boolean(active.extended)
+  const count = active.tones.length
   const compact = ratio < 1.07 || (width < 650 && ratio < 1.25)
   const rows = memory ? (compact ? [6, 5, 3] : [11, 3]) :
     (compact ? [Math.ceil(count / 2), Math.floor(count / 2)] : [count])
@@ -62,7 +63,7 @@ export function frame(width: number, height: number, scale: Scale) {
   for (const [row, cols] of rows.entries()) {
     for (let i = 0; i < cols; i++) {
       const id = pieces.length
-      const midi = scales[scale].tones[id]
+      const midi = active.tones[id]
       const d = i - (cols - 1) / 2
       const u = .5 + gap * d * (cols === 3 ? 1.27 : 1)
       const v = centers[row] + jitter[id % jitter.length] * (memory ? .54 : 1) -

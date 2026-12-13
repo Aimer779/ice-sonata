@@ -73,7 +73,8 @@ export function enhanceDropdowns() {
     if (!active) return
     const { select, button, panel } = active
     close()
-    if (select.selectedIndex !== index) {
+    if (select.selectedIndex !== index || Boolean(select.dataset.override)) {
+      delete select.dataset.override
       select.selectedIndex = index
       select.dispatchEvent(new Event('input', { bubbles: true }))
       select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -87,6 +88,7 @@ export function enhanceDropdowns() {
     close()
     active = field
     const { button, panel, select, title } = field
+    const overridden = Boolean(select.dataset.override)
     button.focus({ preventScroll: true })
     button.setAttribute('aria-expanded', 'true')
     menu.setAttribute('aria-label', title)
@@ -94,7 +96,7 @@ export function enhanceDropdowns() {
       const row = document.createElement('div')
       row.id = `${select.id}-option-${index}`
       row.setAttribute('role', 'option')
-      row.setAttribute('aria-selected', String(option.selected))
+      row.setAttribute('aria-selected', String(!overridden && option.selected))
       const [name, count] = option.text.split(' · ')
       row.append(name)
       if (count) {
@@ -114,7 +116,7 @@ export function enhanceDropdowns() {
     panel.append(menu)
     menu.showPopover()
     position()
-    point(select.selectedIndex)
+    point(overridden ? 0 : select.selectedIndex)
   }
 
   function keys(event: KeyboardEvent, field: Field) {
@@ -168,13 +170,14 @@ export function enhanceDropdowns() {
 
   function refresh() {
     for (const { select, value, button } of fields) {
-      value.textContent = select.selectedOptions[0]?.text ?? ''
+      value.textContent = select.dataset.override || (select.selectedOptions[0]?.text ?? '')
       button.disabled = select.disabled
     }
     if (active) {
+      const overridden = Boolean(active.select.dataset.override)
       const index = active.select.selectedIndex
-      Array.from(menu.children).forEach((row, i) => row.setAttribute('aria-selected', String(i === index)))
-      point(index)
+      Array.from(menu.children).forEach((row, i) => row.setAttribute('aria-selected', String(!overridden && i === index)))
+      point(overridden ? 0 : index)
     }
   }
   fields[0].panel.append(menu)

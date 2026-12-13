@@ -52,7 +52,7 @@ export function panels() {
 
 function defaults() {
   return { volume: .78, ambience: .3, tone: .62, names: true, keys: false, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-    scale: 'sailor' as Scale, light: 'dawn' as Light, assisted: true, tempo: 1, harmony: true, frictionOnly: false }
+    scale: 'pentatonic' as Scale, light: 'dawn' as Light, assisted: true, tempo: 1, harmony: true, frictionOnly: false }
 }
 
 function load() {
@@ -68,7 +68,7 @@ function load() {
   return settings
 }
 
-export function preferences(ice: Instrument, audio: IceAudio, close: () => void, changeLayout: () => void) {
+export function preferences(ice: Instrument, audio: IceAudio, close: () => void, changeLayout: (kind: 'scale' | 'physics') => void) {
   const prefs = load()
   let muted = false
   let reviewing = false
@@ -112,7 +112,6 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
     get('backing-label').textContent = prefs.frictionOnly ? '伴奏（纯摩擦声已开启）' : '伴奏'
     input('harmony').checked = prefs.harmony && !prefs.frictionOnly
     get<HTMLSelectElement>('speed').value = String(prefs.tempo)
-    scale.value = ice.scale
     physics.value = prefs.assisted ? 'assist' : 'free'
   }
 
@@ -120,6 +119,7 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
     const s = scales[key]
     scale.add(new Option(s.name + ' · ' + s.tones.length + ' 音', key))
   }
+  scale.value = prefs.scale
   for (const option of options) {
     option.onclick = () => {
       prefs.light = option.dataset.scene as Light
@@ -157,12 +157,13 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
   get('names').onclick = () => { prefs.names = !prefs.names; apply(); persist() }
   physics.onchange = () => {
     prefs.assisted = physics.value === 'assist'
-    changeLayout()
+    changeLayout('physics')
     persist()
   }
   scale.onchange = () => {
+    delete scale.dataset.override
     prefs.scale = scale.value as Scale
-    changeLayout()
+    changeLayout('scale')
     persist()
     close()
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { scales, songs } from '../src/music.ts'
+import { noteName, scaleKeys, scales, songs } from '../src/music.ts'
 import { Score } from '../src/score.ts'
 
 function setup(mode, song) {
@@ -53,7 +53,7 @@ test('each demo stays on its own tuning, plays every attack and finishes on the 
     assert.deepEqual(ends, ['demo'])
     assert.ok(Math.abs(t - song.beats * 60 / song.bpm / 1.2) < .034)
     assert.deepEqual(hits.map(h => h.id), song.steps.map(s => s.id))
-    assert.ok(hits.every(h => h.length > 0 && Number.isFinite(scales[song.scale].tones[h.id])))
+    assert.ok(hits.every(h => h.length > 0 && Number.isFinite(song.tuning.tones[h.id])))
     assert.deepEqual(chords, song.accompaniment.map(([, midi]) => midi))
     assert.ok(chords.every(Number.isFinite))
     assert.equal(score.shot, undefined)
@@ -67,7 +67,7 @@ test('the new melodies map back to their pitches, time and independent bass part
   for (const excerpt of [stars, ...laLand, farewell]) {
     const song = songs.find(s => s.title === excerpt.title)
     assert.equal(song.bpm, excerpt.bpm)
-    assert.deepEqual(song.steps.map(s => [scales[song.scale].tones[s.id], s.length]),
+    assert.deepEqual(song.steps.map(s => [song.tuning.tones[s.id], s.length]),
       excerpt.melody.filter(([pitch]) => pitch !== 0))
     let prev = 0
     for (const [at, pitch, length, volume] of song.accompaniment) {
@@ -104,4 +104,19 @@ test('changing pieces mid-performance cancels the old cue and accompaniment', ()
   assert.equal(hits.length, 1)
   assert.equal(chords.length, 1)
   assert.deepEqual(ends, [])
+})
+
+test('free-play scales are decoupled from song tunings and retain flat/sharp spellings', () => {
+  assert.deepEqual(scaleKeys, ['pentatonic', 'major', 'minor', 'memory'])
+  assert.equal(scales.memory.extended, true)
+  assert.equal(scales.pentatonic.extended, undefined)
+  const stars = songs.find(s => s.title === 'City of Stars')
+  const sun = songs.find(s => s.title === 'Another Day of Sun')
+  const mia = songs.find(s => s.title === 'Mia & Sebastian’s Theme')
+  const dawn = songs.find(s => s.title === '湖畔晨光')
+  assert.ok(stars.tuning.tones.map(m => noteName(m, stars.tuning.accidentals)).includes('♭Si'))
+  assert.ok(sun.tuning.tones.map(m => noteName(m, sun.tuning.accidentals)).includes('♭Mi'))
+  assert.ok(sun.tuning.tones.map(m => noteName(m, sun.tuning.accidentals)).includes('♭La'))
+  assert.ok(mia.tuning.tones.map(m => noteName(m, mia.tuning.accidentals)).includes('♯Fa'))
+  assert.ok(dawn.tuning.tones.map(m => noteName(m, dawn.tuning.accidentals)).includes('♯Fa'))
 })

@@ -5,7 +5,7 @@ import { frame } from '../src/layout.ts'
 
 test('meltwater follows the rotated footprint, stays on the stone and evaporates', () => {
   const film = waterFilm()
-  const triangle = frame(1440, 810, 'sailor').pieces[1]
+  const triangle = frame(1440, 810, 'pentatonic').pieces[1]
   const { data, width, height } = film.map.image
   const wet = (x, z) => data[Math.floor(height * (.5 + z / 26)) * width + Math.floor(width * (.5 + x / 26))]
   film.trail(triangle, { x: 0, z: 0, angle: 0 }, 1)
