@@ -166,8 +166,8 @@ footer { bottom: var(--bottom); height: var(--dock-height); }
 #hint.seen { opacity: 0; }
 #coach, #message {
   position: fixed; left: 50%; transform: translate(-50%, -50%);
+  width: max-content; max-width: calc(100vw - 16px);
   display: flex; flex-direction: column; align-items: center; text-align: center;
-  white-space: nowrap;
 }
 #coach {
   top: 19.5%; padding: 26px 88px 24px;
@@ -202,7 +202,7 @@ footer { bottom: var(--bottom); height: var(--dock-height); }
 #coach[data-mode=guide] #progress span::after { background: #fff5dd; box-shadow: 0 0 9px #ffd485; }
 #upcoming {
   display: flex; align-items: baseline; justify-content: center; gap: 22px;
-  font: italic 600 29px/1.1 var(--roman);
+  font: italic 600 29px/1.1 var(--roman); white-space: nowrap;
 }
 #upcoming span {
   min-width: 28px; text-align: center;
@@ -237,7 +237,7 @@ footer { bottom: var(--bottom); height: var(--dock-height); }
 }
 #message strong {
   font: 500 18px/1.3 var(--serif); letter-spacing: .26em; text-indent: .26em;
-  color: #f4fbff; text-shadow: 0 2px 14px rgba(3, 12, 22, .88);
+  color: #f4fbff; text-shadow: 0 2px 14px rgba(3, 12, 22, .88); text-wrap: balance;
 }
 #message strong[lang=en] { font: italic 600 23px/1.15 var(--roman); letter-spacing: .04em; text-indent: 0; }
 #message small {
@@ -249,11 +249,11 @@ footer { bottom: var(--bottom); height: var(--dock-height); }
   background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(5, 16, 28, .5) 0%, rgba(5, 16, 28, .18) 55%, transparent 98%);
   animation: mist-in .5s cubic-bezier(.16, 1, .3, 1);
 }
-#message[data-kind=whisper] i { width: 26px; height: 1px; background: linear-gradient(90deg, transparent, rgba(214, 238, 255, .46)); }
+#message[data-kind=whisper] i { width: 26px; height: 1px; flex: none; background: linear-gradient(90deg, transparent, rgba(214, 238, 255, .46)); }
 #message[data-kind=whisper] i:last-child { transform: scaleX(-1); }
 #message[data-kind=whisper] span {
   font-size: 13px; letter-spacing: .16em; text-indent: .16em;
-  color: rgba(235, 248, 255, .92); text-shadow: 0 1px 10px rgba(3, 12, 22, .9);
+  color: rgba(235, 248, 255, .92); text-shadow: 0 1px 10px rgba(3, 12, 22, .9); text-wrap: balance;
 }
 #message.leaving { animation: mist-out .52s cubic-bezier(.4, 0, .2, 1) forwards; }
 @keyframes mist-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 7px)); filter: blur(3px); } }
