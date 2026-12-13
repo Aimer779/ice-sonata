@@ -111,6 +111,7 @@ input:checked::after { background-color: #15374a; transform: translateX(15px); }
 @media(hover:hover) {
   nav button:hover, .panel button:not(.primary):hover { background-color: #e2f6ff1b; }
   .stage-bar button:hover { color: #f6fbff; }
+  #names[aria-pressed=false]:hover { color: rgba(232, 246, 255, .82); }
   .primary:hover { background-color: #f8fdff; }
 }
 @media(max-width: 980px) {

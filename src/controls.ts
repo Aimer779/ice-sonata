@@ -231,7 +231,7 @@ export function preferences(ice: Instrument, audio: IceAudio, close: () => void,
   }
   document.addEventListener('fullscreenchange', () => {
     const on = !!document.fullscreenElement
-    changeIcon(full, on ? 'minimize' : 'maximize')
+    changeIcon(full, on ? 'minimize-2' : 'maximize-2')
     full.title = on ? '退出全屏' : '全屏'
     full.setAttribute('aria-label', full.title)
   })

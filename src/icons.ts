@@ -1,14 +1,14 @@
 import {
-  Check, ChevronDown, ChevronUp, CircleHelp, CloudSnow, Download, Hand, Keyboard, Maximize,
-  Minimize, MoonStar, Move, Music2, Pause, Play, RotateCcw, Scan, SlidersHorizontal, Square, Sunrise,
+  Check, ChevronDown, ChevronUp, CircleHelp, CloudSnow, Download, EyeOff, Hand, Keyboard, Maximize2,
+  Minimize2, MoonStar, Move, Music2, Pause, Play, RotateCcw, SlidersHorizontal, Square, Sunrise,
   Type, Video, Volume2, VolumeX, X, createElement,
 } from 'lucide'
 
 const icons = {
   check: Check, 'chevron-down': ChevronDown, 'chevron-up': ChevronUp, 'circle-help': CircleHelp,
-  'cloud-snow': CloudSnow, download: Download, hand: Hand, keyboard: Keyboard, maximize: Maximize,
-  minimize: Minimize, 'moon-star': MoonStar, move: Move, 'music-2': Music2, pause: Pause,
-  play: Play, 'rotate-ccw': RotateCcw, scan: Scan, 'sliders-horizontal': SlidersHorizontal, square: Square,
+  'cloud-snow': CloudSnow, download: Download, 'eye-off': EyeOff, hand: Hand, keyboard: Keyboard,
+  'maximize-2': Maximize2, 'minimize-2': Minimize2, 'moon-star': MoonStar, move: Move, 'music-2': Music2,
+  pause: Pause, play: Play, 'rotate-ccw': RotateCcw, 'sliders-horizontal': SlidersHorizontal, square: Square,
   sunrise: Sunrise, type: Type, video: Video, 'volume-2': Volume2, 'volume-x': VolumeX, x: X,
 }
 export type Icon = keyof typeof icons

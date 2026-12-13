@@ -111,7 +111,9 @@ footer::after {
   position: relative; height: 40px; padding: 0 4px; border-radius: 8px; gap: 8px;
   font-size: 13px; letter-spacing: .1em; color: rgba(224, 241, 252, .74);
   text-shadow: 0 1px 8px rgba(4, 12, 20, .85);
+  transition: color .24s, text-shadow .24s, transform .18s, opacity .2s;
 }
+.stage-bar button svg { transition: filter .24s; }
 #songs { color: #eef8ff; gap: 10px; max-width: 100%; }
 #songs svg:first-child { color: var(--ice); width: 17px; height: 17px; }
 #songs svg:last-child { opacity: .55; }
@@ -120,19 +122,19 @@ footer::after {
   font: 500 15px/1.2 var(--serif); letter-spacing: .16em;
 }
 #songs span[lang=en] { font: italic 600 19px/1.12 var(--roman); letter-spacing: .03em; }
-#names[aria-pressed=true], #listen[aria-pressed=true], #record.active {
-  color: #d0f4ff; text-shadow: 0 0 12px rgba(126, 224, 255, .52);
+#names[aria-pressed=false] { color: rgba(206, 226, 242, .48); }
+#names[aria-pressed=true], #listen[aria-pressed=true] {
+  color: #e8faff;
+  text-shadow: 0 0 6px rgba(178, 240, 255, .72), 0 0 18px rgba(102, 214, 255, .64);
 }
-#names[aria-pressed=true]::after, #listen[aria-pressed=true]::after, #record.active::after {
-  content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px;
-  background: currentColor; box-shadow: 0 0 8px currentColor; transform: translateX(-50%) rotate(45deg);
+#names[aria-pressed=true] svg, #listen[aria-pressed=true] svg {
+  filter: drop-shadow(0 0 5px rgba(162, 236, 255, .75)) drop-shadow(0 0 12px rgba(102, 214, 255, .55));
 }
 .bar-center svg { width: 17px; height: 17px; }
 #listen svg, #preview svg { fill: currentColor; width: 14px; height: 14px; }
 .stage-bar .separator { background: rgba(214, 238, 255, .2); height: 12px; width: 1px; flex-shrink: 0; margin: 0 -4px; }
 .stage-bar .util { color: rgba(210, 232, 248, .64); font-size: 12px; gap: 6px; }
 .stage-bar .util svg { width: 17px; height: 17px; }
-#expand svg { width: 18px; height: 18px; }
 .record-dot {
   width: 15px; height: 15px; border: 1.4px solid #ffaaa5; border-radius: 50%;
   display: grid; place-items: center;
@@ -141,7 +143,7 @@ footer::after {
 #record.active .record-dot { animation: pulse 1.3s ease infinite; }
 #record.active .record-dot::before { border-radius: 2px; }
 #record.active span, time { font-variant-numeric: tabular-nums; }
-#record.active { color: #ffd0cc; text-shadow: 0 0 12px rgba(255, 142, 138, .48); }
+#record.active { color: #ffd8d4; text-shadow: 0 0 6px rgba(255, 168, 162, .62), 0 0 18px rgba(255, 120, 114, .56); }
 #replay time { font-size: 13px; letter-spacing: .12em; color: rgba(216, 240, 255, .78); }
 #save { color: #d4f4ff; }
 #reset.turning svg { animation: turn .58s ease-out; }
